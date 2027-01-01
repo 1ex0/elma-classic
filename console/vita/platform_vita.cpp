@@ -331,6 +331,25 @@ int con_random( void*, unsigned char* out, size_t size ) {
 	return 0;
 }
 
+static SceUID Updatethread = -1;
+
+static int threadmain( SceSize, void* arg ) {
+	(*(void (**)( void ))arg)();
+	return sceKernelExitThread( 0 );
+}
+
+bool con_thread( void (*run)( void ) ) {
+	// On another core than the game:
+	Updatethread = sceKernelCreateThread( "elma_update", threadmain, 191, 0x40000, 0,
+			SCE_KERNEL_CPU_MASK_USER_1, NULL );
+	return Updatethread >= 0 && sceKernelStartThread( Updatethread, sizeof( run ), &run ) >= 0;
+}
+
+void con_threadwait( void ) {
+	sceKernelWaitThreadEnd( Updatethread, NULL, NULL );
+	sceKernelDeleteThread( Updatethread );
+}
+
 bool con_netopen( void ) {
 	static char memory[512*1024];
 	if( !Net ) {
@@ -358,6 +377,11 @@ void con_netclose( void ) {
 }
 
 const char* con_updatepath( void ) {
+	// While app0: is mounted, the folder of the program is read only. The game
+	// needs nothing from it after the start:
+	static bool writable = false;
+	if( !writable )
+		writable = sceAppMgrUmount( "app0:" ) >= 0;
 	return PROGRAM ".new";
 }
 

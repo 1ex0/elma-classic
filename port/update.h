@@ -27,10 +27,20 @@ int update_check( newrelease* r, const char* file, update_progress progress );
 bool update_download( const newrelease* r, const char* path, update_progress progress );
 const char* update_error( void );
 
+// The quiet check at the start, in a thread of its own. Nobody hears of failures.
+// While it runs, the functions above must not be used.
+void update_start( const char* file );
+bool update_running( void );
+const newrelease* update_found( void );        // NULL: nothing new, or not known yet
+void update_cancel( void );                    // Does not wait
+void update_finish( void );                    // Cancels and waits, before the exit
+
 // What a console has to provide:
 bool con_netopen( void );                      // false: no network
 void con_netclose( void );
 int con_random( void*, unsigned char* out, size_t size ); // Good enough for keys, 0: done
+bool con_thread( void (*run)( void ) );        // Starts it with a low priority. false: failed
+void con_threadwait( void );                   // Until it has ended
 extern const char* const con_updatefile;       // Name of the file in the release
 const char* con_updatepath( void );            // Where to download it
 bool con_install( void );                      // Puts it in the place of this program

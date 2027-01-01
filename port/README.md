@@ -72,7 +72,7 @@ certificates and lost connections.
 - bugs: reading behind the end of the ground texture on screens narrower than
   640 pixels (`ECSET.CPP`), and using a palette after it was deleted at small
   scales (`LGRFILE.CPP`)
-- `OPTIONS.CPP`: the line for updates
+- `OPTIONS.CPP`, `MAINMENU.CPP`, `VALASZT2.CPP`: updates
 - `TOPOL`, `KIRAJ320`: best times and the time of the game for the second screen
 - the files are in `src` and `desktop/F_WIN`, not in the root
 - `ALL.H`, `ADATOK.CPP`: a few lines for the GBA version, under `ELMA_GBA`

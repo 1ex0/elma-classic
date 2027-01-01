@@ -65,7 +65,10 @@ Menus: D-pad, A to choose, B to go back, L / R for pages, X for the keyboard.
 
 *Options* / *Updates* shows the version of the port, and looks for a newer one in
 the [releases](https://github.com/1ex0/elma-classic/releases) of this repository.
-It asks before it downloads anything, and the game never goes online by itself.
+The game also looks once after every start, in the background: loading does not wait
+for it, and without a network nothing happens. If there is a new version, the main
+menu asks whether to install it, never during a ride. Nothing is downloaded without a
+yes. An empty file `noupdate.txt` next to `elma.res` turns the check at the start off.
 The connection is encrypted, the certificate of the server is checked, and the
 file is installed only if its size and SHA-256 are those GitHub gives. The old
 version stays if anything fails. If it says *Check the date and time of the
@@ -77,6 +80,6 @@ again from the Homebrew Launcher.
 ## Testing
 
 `elma_test.3dsx` plays a script and takes screenshots of both screens, see
-`port/console_test.h`. It was checked in Azahar, not yet on a real console.
+`port/console_test.h`. It was checked in Azahar and on a real console.
 The game needs the speed of a New 3DS for a steady 60 fps; speed on an old 3DS
 has not been measured.

@@ -1,4 +1,16 @@
 #include    "all.h"
+#ifdef PORT_BUILD
+#include "../port/version.h"
+
+// The version of the port, right of the version of the game. The font of the menu
+// has the colors of this picture:
+static void portversion( pic8* pintro ) {
+	static char text[] = "Port " PORT_VERSION;
+	abc8 font( "menu.abc" );
+	font.settav( 2 );
+	font.write( pintro, 552-font.len( text ), 418, text );
+}
+#endif
 
 state_s* State = NULL;
 
@@ -96,6 +108,9 @@ void teljes( void ) {
 		blt8( Pintro, Pintro, 321+15, 420, 297, 420, 315, 441 );
 		blt8( Pintro, Pintro, 321+15+16, 432, 88, 458, 98, 468 );
 	}
+	#ifdef PORT_BUILD
+		portversion( Pintro );
+	#endif
 	spriteosit( Pintro );
 	pic8* tmpintro = new pic8( 640, 480 ); // ezt majd kesobb szabaditjuk fel
 	tmpintro->fillbox( 254 );

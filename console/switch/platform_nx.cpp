@@ -226,7 +226,43 @@ int con_random( void*, unsigned char* out, size_t size ) {
 	return 0;
 }
 
+static Thread Updatethread;
+
+static void threadmain( void* run ) {
+	((void (*)( void ))run)();
+}
+
+bool con_thread( void (*run)( void ) ) {
+	// The game is on core 0:
+	if( R_FAILED( threadCreate( &Updatethread, threadmain, (void*)run, NULL, 0x40000, 0x3b, 1 ) ) )
+		return false;
+	if( R_SUCCEEDED( threadStart( &Updatethread ) ) )
+		return true;
+	threadClose( &Updatethread );
+	return false;
+}
+
+void con_threadwait( void ) {
+	threadWaitForExit( &Updatethread );
+	threadClose( &Updatethread );
+}
+
+// Without this, looking for the server would take long when there is no network:
+static bool online( void ) {
+	NifmInternetConnectionType type;
+	NifmInternetConnectionStatus status;
+	u32 bars;
+	if( R_FAILED( nifmInitialize( NifmServiceType_User ) ) )
+		return false;
+	bool ok = R_SUCCEEDED( nifmGetInternetConnectionStatus( &type, &bars, &status ) ) &&
+		status == NifmInternetConnectionStatus_Connected;
+	nifmExit();
+	return ok;
+}
+
 bool con_netopen( void ) {
+	if( !online() )
+		return false;
 	if( !Net )
 		Net = R_SUCCEEDED( socketInitializeDefault() );
 	return Net;

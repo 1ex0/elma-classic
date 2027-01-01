@@ -32,7 +32,8 @@ use.
 
 [Releases](https://github.com/1ex0/elma-classic/releases) have the programs for
 Switch, Vita and 3DS, without the data of the game. These three can also update
-themselves: *Options* / *Updates*. The GBA version has to be built, as its ROM
+themselves: they look for a new version after the start and ask in the main menu,
+or use *Options* / *Updates*. The GBA version has to be built, as its ROM
 contains the data of the game.
 
 ## Nintendo Switch
@@ -49,8 +50,8 @@ without SDL. Runs on a real console.
 
 ## PlayStation Vita
 
-The complete game, with the level editor, at the native 960x544. Tested in
-Vita3K only.
+The complete game, with the level editor, at the native 960x544. Runs on a
+real console, and updates itself there.
 
 <p>
   <img src="console/vita/docs/title.gif" width="400" alt="Title screen and main menu of the Vita port">
@@ -63,7 +64,7 @@ Vita3K only.
 
 The complete game at the native 400x240. The touch screen has a map of the
 whole level, the best times and buttons, and the level editor is used on it
-with the stylus. Tested in Azahar only.
+with the stylus. Runs on a real console, and updates itself there.
 
 <p>
   <img src="console/3ds/docs/title.gif" width="400" alt="Title screen and main menu on both screens of the 3DS port">

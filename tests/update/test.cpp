@@ -1,10 +1,13 @@
-// Tries port/update.cpp with the server of run.sh. test <want> [file]
+// Tries port/update.cpp with the server of run.sh. test <want> [quiet]
+//   quiet: the check in the background, "new" or "none" and no word about failures
 //   want: new, none, or a part of the message of the error
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
 #include <time.h>
+#include <unistd.h>
+#include <thread>
 #include "../../port/console.h"
 #include "../../port/update.h"
 
@@ -15,13 +18,27 @@ cu64 con_nanosec( void ) {
 }
 int con_random( void*, unsigned char* out, size_t size ) { arc4random_buf( out, size ); return 0; }
 
-static int Calls = 0, Stopat = -1;
-static bool progress( int, int ) { return ++Calls != Stopat; }
+bool con_netopen( void ) { return true; }
+void con_netclose( void ) {}
+static std::thread Thread;
+bool con_thread( void (*run)( void ) ) { Thread = std::thread( run ); return true; }
+void con_threadwait( void ) { Thread.join(); }
+
+static bool progress( int, int ) { return true; }
 
 int main( int argc, char** argv ) {
 	newrelease r;
 	std::string got;
-	if( getenv( "STOP" ) ) Stopat = 1;
+	if( argc > 2 && !strcmp( argv[2], "quiet" ) ) {
+		update_start( "elma-test.bin" );
+		for( int i = 0; i < 100 && update_running(); i++ )
+			usleep( 50000 );
+		const newrelease* f = update_found();
+		got = update_running() ? "still running" : f ? "new" : "none";
+		update_finish();
+		if( got != argv[1] ) printf( "FAILED in the background: %s\n", got.c_str() );
+		return got != argv[1];
+	}
 	int n = update_check( &r, "elma-test.bin", progress );
 	if( n == 0 ) got = "none";
 	else if( n < 0 ) got = update_error();

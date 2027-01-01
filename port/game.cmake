@@ -21,7 +21,8 @@ add_library( game OBJECT ${GAME} )
 target_include_directories( game PRIVATE ${PORT}/shim )
 # ELMA_REGISTERED: match the elma.res of the full version
 # ELMA_SCREEN: size of the picture, like 1280x720, see SCREEN.H
-set( DEFS ELMA_REGISTERED )
+# PORT_BUILD: the version of the port on the title
+set( DEFS ELMA_REGISTERED PORT_BUILD )
 # PORT_UPDATE: the port can update itself, see update.h
 if( PORT_UPDATE )
 	list( APPEND DEFS PORT_UPDATE )

@@ -122,25 +122,39 @@ static bool opensocket( connection* c, const char* host, const char* port ) {
 	hints.ai_socktype = SOCK_STREAM;
 	if( getaddrinfo( host, port, &hints, &list ) != 0 || !list )
 		return fail( "GitHub was not found. Is the console online?" );
+	int code = 0;
 	for( struct addrinfo* a = list; a && c->fd < 0; a = a->ai_next ) {
 		c->fd = socket( AF_INET, SOCK_STREAM, 0 );
-		if( c->fd < 0 )
+		if( c->fd < 0 ) {
+			code = errno;
 			break;
+		}
 		fcntl( c->fd, F_SETFL, fcntl( c->fd, F_GETFL, 0 ) | O_NONBLOCK );
 		int r = connect( c->fd, a->ai_addr, a->ai_addrlen );
 		if( r < 0 && (errno == EINPROGRESS || errno == EWOULDBLOCK || errno == EAGAIN) &&
 				waitsocket( c->fd, true ) ) {
-			int e = 0;
-			socklen_t size = sizeof( e );
-			r = getsockopt( c->fd, SOL_SOCKET, SO_ERROR, &e, &size ) == 0 && e == 0 ? 0 : -1;
+			#ifdef __3DS__
+				// SO_ERROR is of no use on the real console (devkitPro's curl does not
+				// ask for it either). If it is not connected, the handshake fails:
+				r = 0;
+			#else
+				int e = 0;
+				socklen_t size = sizeof( e );
+				r = getsockopt( c->fd, SOL_SOCKET, SO_ERROR, &e, &size );
+				if( r == 0 && e != 0 ) {
+					errno = e;
+					r = -1;
+				}
+			#endif
 		}
 		if( r < 0 ) {
+			code = errno;
 			close( c->fd );
 			c->fd = -1;
 		}
 	}
 	freeaddrinfo( list );
-	return c->fd >= 0 || fail( "No connection to GitHub." );
+	return c->fd >= 0 || fail( "No connection to GitHub.", code );
 }
 
 // true: try again
@@ -435,7 +449,7 @@ static bool takefile( void* p, const unsigned char* d, int n ) {
 		return fail( "The file is too long." );
 	mbedtls_sha256_update( &t->sha, d, n );
 	if( (int)fwrite( d, 1, n, t->h ) != n )
-		return fail( "Writing failed. Is the card full?" );
+		return fail( "Writing failed. Is the card full?", errno );
 	Done += n;
 	return true;
 }
@@ -447,7 +461,7 @@ bool update_download( const newrelease* r, const char* path, update_progress pro
 	remove( path );
 	t.h = fopen( path, "wb" );
 	if( !t.h )
-		return fail( "Writing failed. Is the card full?" );
+		return fail( "The folder of the game is read only.", errno );
 	setvbuf( t.h, NULL, _IOFBF, 65536 );
 	mbedtls_sha256_init( &t.sha );
 	mbedtls_sha256_starts( &t.sha, 0 );
@@ -466,4 +480,49 @@ bool update_download( const newrelease* r, const char* path, update_progress pro
 	if( !ok )
 		remove( path );
 	return ok;
+}
+
+// ---------------------------------------------------------------- In the background
+
+static newrelease Found;
+static const char* Foundfile;
+static bool Started = false;
+static volatile int Running = 0, Have = 0, Cancel = 0;
+
+static bool quiet( int, int ) {
+	return !Cancel;
+}
+
+static void background( void ) {
+	int have = !Cancel && con_netopen() && !Cancel && update_check( &Found, Foundfile, quiet ) > 0;
+	con_netclose();
+	__sync_synchronize();
+	Have = have;
+	__sync_synchronize();
+	Running = 0;
+}
+
+void update_start( const char* file ) {
+	Foundfile = file;
+	Running = Started = true;
+	if( !con_thread( background ) )
+		Running = Started = false;
+}
+
+bool update_running( void ) { return Running != 0; }
+
+const newrelease* update_found( void ) {
+	if( Running || !Have )
+		return NULL;
+	__sync_synchronize();
+	return &Found;
+}
+
+void update_cancel( void ) { Cancel = 1; }
+
+void update_finish( void ) {
+	Cancel = 1;
+	if( Started )
+		con_threadwait();
+	Started = false;
 }

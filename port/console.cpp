@@ -10,6 +10,9 @@
 #endif
 #include "../desktop/F_WIN/W_ALL.H"
 #include "../src/STATE.H"
+#ifdef PORT_UPDATE
+#include "update.h"
+#endif
 
 #ifdef ELMA_TESTHOOK
 // While a film is made, time only goes on with its frames, see console_test.h:
@@ -594,11 +597,18 @@ int s_random( int maximum ) {
 
 // ---------------------------------------------------------------- Exit, errors
 
+static void closeall( void ) {
+	#ifdef PORT_UPDATE
+		update_finish();
+	#endif
+	con_closeall();
+}
+
 void mv_exit( char* ) {
 	#ifdef ELMA_TESTHOOK
 		testclose();
 	#endif
-	con_closeall();
+	closeall();
 	exit( 0 );
 }
 
@@ -619,7 +629,7 @@ static void fatal( const char* title, char* text1, char* text2, char* text3 ) {
 	#ifndef ELMA_TESTHOOK
 		con_showerror( text.c_str() );
 	#endif
-	con_closeall();
+	closeall();
 	exit( 1 );
 }
 
@@ -654,6 +664,12 @@ void con_rungame( void ) {
 	initmenukep1();
 	Screenopen = true;
 	initmenukep2();
+
+	#ifdef PORT_UPDATE
+		// An empty file with this name turns the check at the start off:
+		if( access( "noupdate.txt", 0 ) != 0 )
+			update_start( con_updatefile );
+	#endif
 
 	mv_main();
 	mv_exit();

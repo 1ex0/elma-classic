@@ -124,6 +124,11 @@ int RECidokellis = 0;
 
 // Visszaadja valasztott szamat, ESC eseten -1-t:
 // tobbrajz eseten tobbszor is kirajzolja kezdetben (Win95):
+#ifdef PORT_UPDATE
+	int Updatebreak = 0;
+	bool updatewaits( void ); // port/updatemenu.cpp
+#endif
+
 int valaszt2::valassz( egyszovsor* preszovegek, int preszovegszam,
 					   int csakkirajzol ) {
 	if( szam < 1 || egykepen < 2 )
@@ -146,6 +151,11 @@ int valaszt2::valassz( egyszovsor* preszovegek, int preszovegszam,
 	mk_emptychar();
 	int valtozott = 1;
 	while( 1 ) {
+		#ifdef PORT_UPDATE
+			// Only the main menu is interrupted by a new version:
+			if( Updatebreak && updatewaits() )
+				return -2;
+		#endif
 		while( !csakkirajzol && mk_kbhit() ) {
 			int c = mk_getextchar();
 			if( c == MK_ESC && escelheto )

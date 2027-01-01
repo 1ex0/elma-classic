@@ -28,11 +28,17 @@ openssl ca -batch -config ca.conf -cert root.pem -keyfile rootkey.pem -in reques
 run() { # port, certificate, case, what is wanted
 	mkdir $1; cp good.bin $1/
 	python3 -I "$HERE/server.py" "$T" $1 $2 $3 & local server=$!
+	trap "kill $server 2>/dev/null" EXIT # It runs in a process of its own
 	clang++ -std=gnu++17 -w -I"$M/include" -DUPDATE_LATEST="\"https://localhost:$1/latest\"" \
 		-DUPDATE_FROM="\"https://localhost:$1/download/\"" -DPORT_VERSION='"1.00"' \
 		"$HERE/test.cpp" "$HERE/../../port/update.cpp" cacert.o -L"$LIB" -lmbedtls -lmbedx509 -lmbedcrypto -o $1/test
 	sleep 1
 	echo "$3, certificate $2: $( cd $1 && ./test "$4" )" 
+	local quiet=none
+	case "$3 $4" in # The file is bad in some, which is seen only later
+		*" new"|tampered*|longer*|cut*|http*|loop*) quiet=new ;;
+	esac
+	( cd $1 && ./test $quiet quiet ) && echo "$3, certificate $2: ok: in the background: $quiet"
 	kill $server 2>/dev/null
 }
 cat > cacert.s <<X

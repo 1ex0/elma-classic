@@ -222,9 +222,40 @@ int con_random( void*, unsigned char* out, size_t size ) {
 
 #define NETSIZE 0x40000
 
+static Thread Updatethread;
+
+static void threadmain( void* run ) {
+	((void (*)( void ))run)();
+}
+
+bool con_thread( void (*run)( void ) ) {
+	// On the same core, it only gets the time the game does not need:
+	s32 priority = 0x30;
+	svcGetThreadPriority( &priority, CUR_THREAD_HANDLE );
+	Updatethread = threadCreate( threadmain, (void*)run, 0x20000, priority < 0x3e ? priority+1 : 0x3f, -2, false );
+	return Updatethread != NULL;
+}
+
+void con_threadwait( void ) {
+	threadJoin( Updatethread, U64_MAX );
+	threadFree( Updatethread );
+}
+
+// Without this, looking for the server would take long when there is no network:
+static bool online( void ) {
+	u32 status = 0;
+	if( R_FAILED( acInit() ) )
+		return false;
+	bool ok = R_SUCCEEDED( ACU_GetWifiStatus( &status ) ) && status != 0;
+	acExit();
+	return ok;
+}
+
 bool con_netopen( void ) {
 	if( Netbuffer )
 		return true;
+	if( !online() )
+		return false;
 	Netbuffer = (u32*)memalign( 0x1000, NETSIZE );
 	if( Netbuffer && R_SUCCEEDED( socInit( Netbuffer, NETSIZE ) ) ) {
 		Ps = R_SUCCEEDED( psInit() );

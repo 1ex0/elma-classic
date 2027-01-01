@@ -344,6 +344,11 @@ static void kilephakell( void ) {
 	}
 }
 
+#ifdef PORT_UPDATE
+	extern int Updatebreak; // VALASZT2.CPP
+	void updateoffer( void ); // port/updatemenu.cpp
+#endif
+
 void mainmenu( void ) {
 	Pmenupal->set();
 
@@ -372,7 +377,15 @@ void mainmenu( void ) {
 
 		//Pmenupal->set(); // Torlendo
 
-		int eredmeny = val.valassz();
+		#ifdef PORT_UPDATE
+			Updatebreak = 1;
+			int eredmeny = val.valassz();
+			Updatebreak = 0;
+			if( eredmeny == -2 )
+				updateoffer();
+		#else
+			int eredmeny = val.valassz();
+		#endif
 
 		// Kimenti menut pcx file-ba:
 		//Buffsima->save( "menu.pcx", Menupaltomb );

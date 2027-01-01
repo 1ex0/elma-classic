@@ -456,6 +456,7 @@ void menus( void ) {
 	Timeron = Save.timer;
 	video_fade( 16 );
 	video_menu( &GAMEPACK.title );
+	text_write( 226-text_width( "Port " PORT_VERSION ), 135, "Port " PORT_VERSION );
 	fadein();
 	do {
 		text_show();
