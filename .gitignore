@@ -1,0 +1,13 @@
+# The game itself and everything made from it must not be published:
+/Elastomania*/
+*.[rR][eE][sS]
+*.[lL][gG][rR]
+*.[lL][eE][vV]
+*.[rR][eE][cC]
+*.gba
+*.nro
+*.vpk
+*.3dsx
+.DS_Store
+__pycache__/
+/build*/
